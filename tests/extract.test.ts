@@ -139,6 +139,23 @@ describe("AI가 빈칸 채우기", () => {
     });
   });
 
+  test.each([
+    ["가상은행 000 00 444444", "000-00-444444"],
+    ["000-00-444444", "000-00-444444"],
+    ["00000444444", "000-00-444444"],
+    ["000 00 444445", null],
+    ["0 00 444444", null],
+    ["000 00 444444 5", null],
+  ])("AI가 적은 계좌 %s → %s", async (account, expected) => {
+    const ai = says({ ...none, account });
+    expect((await readTransfer("계좌는 가상은행 000 00 444444 이야", "10만 원", ai)).account).toBe(expected);
+  });
+
+  test("띄어 쓴 전화번호는 계좌로 쓰지 않는다", async () => {
+    const ai = says({ ...none, account: "01012345678" });
+    expect((await readTransfer("번호는 010 1234 5678", "10만 원", ai)).account).toBeNull();
+  });
+
   test("문자에 없는 값을 지어내면 버린다", async () => {
     const ai = says({ recipient: "박철수", account: "999-99-999999", amountText: "900만 원" });
     expect(await readTransfer("민준이 결혼한대", "보내줘", ai)).toEqual({

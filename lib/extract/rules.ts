@@ -71,6 +71,18 @@ export function asAccount(raw: string): string | null {
   return length >= 10 && length <= 16 ? account : null;
 }
 
+/**
+ * AI가 적은 계좌를 원문에서 다시 찾는다. 띄어쓰기와 줄표는 달라도 되지만
+ * 숫자는 처음부터 끝까지 같아야 하고, 값은 원문에 적힌 것을 쓴다.
+ */
+export function accountInText(answer: string, text: string): string | null {
+  const wanted = answer.replace(/\D/g, "");
+  if (!wanted) return null;
+  const pattern = new RegExp(`(?<![\\d-]|\\d )${[...wanted].join("[ -]?")}(?![\\d-]| \\d)`);
+  const found = clean(text).match(pattern)?.[0];
+  return found ? asAccount(found) : null;
+}
+
 export function findAccounts(text: string): string[] {
   const candidates = clean(text).match(/(?<![\d-])\d+(?:-\d+)*(?![\d-])/g) ?? [];
   return [...new Set(candidates.map(asAccount).filter((account) => account !== null))];

@@ -1,5 +1,5 @@
 import type { TransferFields } from "@/lib/requests/types";
-import { asAccount, findAccounts, findAmounts, readByRules } from "./rules";
+import { accountInText, findAccounts, findAmounts, readByRules } from "./rules";
 
 /** AI가 문자에서 그대로 옮겨 적은 글자. 못 찾으면 빈 글자. */
 export type AiAnswer = { recipient: string; account: string; amountText: string };
@@ -36,7 +36,7 @@ export async function readTransfer(
     recipient:
       found.recipient ?? (written(recipient) && looksLikeName(recipient) ? recipient.trim() : null),
     bank: found.bank,
-    account: askAccount && written(account) ? asAccount(account) : found.account,
+    account: askAccount ? accountInText(account, `${text}\n${spoken}`) : found.account,
     amount: found.amount ?? (amounts.length === 1 ? amounts[0] : null),
   };
 }
