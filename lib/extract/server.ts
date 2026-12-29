@@ -12,7 +12,7 @@ const MAX_AI_PER_DAY = 30;
 function aiFor(ip: string): AiReader | undefined {
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) return undefined;
-  const ask = geminiReader(key, process.env.GEMINI_MODEL?.trim() || "gemini-4-hydrogen");
+  const ask = geminiReader(key, process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite");
   return async (text, spoken) => {
     const since = new Date(Date.now() - DAY_MS).toISOString();
     if ((await store.countAttempt(hashToken(`ai:${ip}`), since)) > MAX_AI_PER_DAY)
