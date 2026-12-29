@@ -6,6 +6,7 @@ import { errorMessage, makeApi, type Edit, type FamilyInfo } from "@/lib/request
 import { newer } from "@/lib/requests/merge";
 import type { Status, TransferRequest } from "@/lib/requests/types";
 import { useSync } from "@/lib/useSync";
+import { useOnline } from "@/lib/useOnline";
 import JoinForm from "./JoinForm";
 import ReviewForm from "./ReviewForm";
 import StatusView from "./StatusView";
@@ -30,6 +31,7 @@ export default function DaughterApp() {
   const [fixing, setFixing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const online = useOnline();
 
   async function load() {
     const info = await api.family();
@@ -118,6 +120,11 @@ export default function DaughterApp() {
             <button className="back" onClick={() => (editing && fixing ? setFixing(false) : open(null))}>
               ← {editing && fixing ? "고치지 않고 돌아가기" : "받은 부탁"}
             </button>
+          )}
+          {!online && (
+            <p className="error" role="alert">
+              인터넷이 끊겼어요. 다시 연결되면 이어져요.
+            </p>
           )}
           {error && (
             <p className="error" role="alert">

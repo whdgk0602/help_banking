@@ -50,6 +50,16 @@ export function storeContract(makeStore: () => Store) {
     expect(await store.list(id)).toEqual([blank, full]);
   });
 
+  test("가족의 부탁만 모두 지운다", async () => {
+    const [mine, other] = [await family(), await family()];
+    const kept = request(other.id);
+    for (const r of [request(mine.id), request(mine.id), kept]) await store.insert(r);
+    await store.deleteRequests(mine.id);
+    expect(await store.list(mine.id)).toEqual([]);
+    expect(await store.list(other.id)).toEqual([kept]);
+    expect(await store.findFamily(mine.id)).not.toBeNull();
+  });
+
   test("다른 가족의 부탁과 이상한 번호는 없는 것으로 나온다", async () => {
     const [mine, other] = [await family(), await family()];
     const saved = request(mine.id);

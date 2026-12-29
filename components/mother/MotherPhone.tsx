@@ -3,6 +3,7 @@ import { approvalSpeech } from "@/lib/motherView";
 import { errorMessage } from "@/lib/requests/client";
 import { sampleText } from "@/lib/sample";
 import { speak, stopSpeaking } from "@/lib/speech";
+import { useOnline } from "@/lib/useOnline";
 import type { Helper } from "./helper";
 import ObserverPanel, { type LogRow, type PracticeChoice } from "./ObserverPanel";
 import { screenNames, screens, type ScreenId } from "./screens";
@@ -15,11 +16,14 @@ export default function MotherPhone({
   start = "message",
   practice,
   onLeave,
+  onPractice,
 }: {
   helper: Helper;
   start?: ScreenId;
   practice?: PracticeChoice;
   onLeave: () => void;
+  /** 인터넷이 끊겼을 때 이 폰만으로 이어서 시연한다. 이미 연습 중이면 없다. */
+  onPractice?: () => void;
 }) {
   const [current, setCurrent] = useState<ScreenId>(start);
   const [log, setLog] = useState<LogRow[]>([]);
@@ -29,6 +33,7 @@ export default function MotherPhone({
   const [seenVersion, setSeenVersion] = useState(0);
   const [text, setText] = useState(sampleText);
   const [working, setWorking] = useState(false);
+  const online = useOnline();
   const shownAt = useRef(0);
   const changedAt = useRef(0);
   const busy = useRef(false);
@@ -94,6 +99,20 @@ export default function MotherPhone({
     show("message");
   }
 
+  async function wipe() {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await helper.wipe();
+      reset();
+    } catch (e) {
+      setObserving(false);
+      setProblem(errorMessage(e));
+    } finally {
+      busy.current = false;
+    }
+  }
+
   /** 버튼이 바뀐 직후의 터치는 앞 화면을 보고 누른 것일 수 있다. */
   function ignoreTaps() {
     changedAt.current = Date.now();
@@ -116,6 +135,11 @@ export default function MotherPhone({
           <span>연습용 화면, 실제 송금 안 됨</span>
           <button onClick={() => setObserving(true)}>진행자</button>
         </div>
+        {!practice && !online && (
+          <p className="problem" role="alert">
+            인터넷이 끊겼어요. 다시 연결되면 이어져요.
+          </p>
+        )}
         {working && (
           <p className="working" role="status">
             잠시만 기다려 주세요.
@@ -141,7 +165,8 @@ export default function MotherPhone({
       <ObserverPanel
         rows={[...log, { name: screenNames[current], seconds: null, misses }]}
         practice={practice}
-        onReset={reset}
+        onReset={wipe}
+        onPractice={onPractice}
         onLeave={onLeave}
         onClose={() => setObserving(false)}
       />

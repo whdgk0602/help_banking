@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import ChangeList from "@/components/ChangeList";
 import { approvalSpeech, type MotherView } from "@/lib/motherView";
 import { formatWon } from "@/lib/money";
-import { message, sampleText } from "@/lib/sample";
+import { findSample, samples, sampleText, textOf } from "@/lib/sample";
 import { canListen, listen, type Heard, type Listening } from "@/lib/listen";
 import { speak, stopSpeaking } from "@/lib/speech";
 import type { Helper } from "./helper";
 
 export const screenNames = {
   message: "문자 보기",
+  samples: "문자 고르기",
   paste: "문자 붙여넣기",
   say: "말로 부탁",
   check: "부탁 확인",
@@ -65,7 +66,8 @@ const BankAccount = ({ view }: { view: MotherView }) => (
   </dd>
 );
 
-function MessageScreen({ go, setText }: ScreenProps) {
+function MessageScreen({ go, text, setText }: ScreenProps) {
+  const sample = findSample(text) ?? samples[0];
   return (
     <Screen
       actions={
@@ -73,32 +75,64 @@ function MessageScreen({ go, setText }: ScreenProps) {
           <button
             className="big"
             onClick={() => {
-              setText(sampleText);
+              setText(textOf(sample));
               go("say");
             }}
           >
             딸에게 부탁
           </button>
-          <button className="sub" onClick={() => go("paste")}>
-            다른 문자 붙여넣기
+          <button className="sub" onClick={() => go("samples")}>
+            다른 문자 보기
           </button>
         </>
       }
     >
       <div className="from">
-        <b>{message.from}</b>
-        <span>{message.info}</span>
+        <b>{sample.from}</b>
+        <span>{sample.info}</span>
       </div>
       <div className="bubble">
-        <p>{message.greeting}</p>
-        <p className="lines">{message.accountLines.join("\n")}</p>
+        <p>{sample.greeting}</p>
+        <p className="lines">{sample.lines.join("\n")}</p>
       </div>
     </Screen>
   );
 }
 
+function SamplesScreen({ go, setText }: ScreenProps) {
+  return (
+    <Screen
+      actions={
+        <>
+          <button className="sub" onClick={() => go("paste")}>
+            문자 붙여넣기
+          </button>
+          <button className="sub" onClick={() => go("message")}>
+            뒤로
+          </button>
+        </>
+      }
+    >
+      <h2>어떤 문자를 볼까요?</h2>
+      {samples.map((sample) => (
+        <button
+          key={sample.from}
+          className="letter"
+          onClick={() => {
+            setText(textOf(sample));
+            go("message");
+          }}
+        >
+          <b>{sample.from}</b>
+          <span>{sample.greeting}</span>
+        </button>
+      ))}
+    </Screen>
+  );
+}
+
 function PasteScreen({ go, text, setText }: ScreenProps) {
-  const [pasted, setPasted] = useState(text === sampleText ? "" : text);
+  const [pasted, setPasted] = useState(findSample(text) ? "" : text);
   return (
     <Screen
       actions={
@@ -113,7 +147,7 @@ function PasteScreen({ go, text, setText }: ScreenProps) {
           >
             딸에게 부탁
           </button>
-          <button className="sub" onClick={() => go("message")}>
+          <button className="sub" onClick={() => go("samples")}>
             뒤로
           </button>
         </>
@@ -155,7 +189,7 @@ function SayScreen({ go, act, helper, text, ignoreTaps }: ScreenProps) {
   const silences = useRef(0);
   useEffect(() => () => listening.current?.cancel(), []);
 
-  const back = () => go(text === sampleText ? "message" : "paste");
+  const back = () => go(findSample(text) ? "message" : "paste");
   const ask = () => act(() => helper.create(text, said.trim().slice(0, 500)), "check");
 
   function change(next: typeof way, message = "") {
@@ -550,6 +584,7 @@ function EndScreen({
 
 export const screens: Record<ScreenId, (props: ScreenProps) => ReactNode> = {
   message: MessageScreen,
+  samples: SamplesScreen,
   paste: PasteScreen,
   say: SayScreen,
   check: CheckScreen,

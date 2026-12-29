@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_KR } from "next/font/google";
 import type { ReactNode } from "react";
+import OfflineReady from "@/components/OfflineReady";
 import "./globals.css";
 
 const notoSansKr = Noto_Sans_KR({
@@ -23,7 +24,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko" className={notoSansKr.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <OfflineReady />
+      </body>
     </html>
   );
 }

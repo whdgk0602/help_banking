@@ -1,5 +1,5 @@
 import type { TransferFields } from "@/lib/requests/types";
-import { sampleText } from "@/lib/sample";
+import { findSample } from "@/lib/sample";
 import { findAccounts } from "./rules";
 
 const LARGE_AMOUNT = 1_000_000;
@@ -16,7 +16,7 @@ const introduced = /저\s*([가-힣]{2,4}?)(?:이에요|예요|이야|입니다|
  */
 export function findConcerns(text: string, { recipient, amount }: TransferFields): string[] {
   const concerns = [
-    text === sampleText
+    findSample(text)
       ? "저장되지 않은 번호에서 온 문자예요."
       : "누가 보낸 문자인지 아직 확인하지 않았어요.",
   ];

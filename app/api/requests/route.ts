@@ -16,3 +16,15 @@ export function POST(request: Request) {
 export function GET(request: Request) {
   return respond(request, (actor) => service.list(actor));
 }
+
+/** 시연 초기화. 가족의 부탁을 모두 지운다. */
+export function DELETE(request: Request) {
+  return respond(
+    request,
+    async (actor) => {
+      await service.clear(actor);
+      return {};
+    },
+    { notify: true },
+  );
+}

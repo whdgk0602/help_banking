@@ -5,7 +5,7 @@ import { hasRealBankAccount, readByRules } from "@/lib/extract/rules";
 import { ApiError, makeApi, type Edit, type FamilyInfo } from "@/lib/requests/client";
 import { newer } from "@/lib/requests/merge";
 import type { TransferRequest } from "@/lib/requests/types";
-import { sampleSpoken, sampleText } from "@/lib/sample";
+import { findSample, sampleSpoken, sampleText } from "@/lib/sample";
 import { useSync } from "@/lib/useSync";
 
 /** 어머니 화면이 부탁을 다루는 방법. 연습은 가짜로, 연결된 폰은 서버로 처리한다. */
@@ -25,6 +25,8 @@ export type Helper = {
   refresh: () => Promise<void>;
   /** 끝난 부탁을 치우고 처음으로 돌아간다. */
   clear: () => void;
+  /** 시연을 다시 하려고 두 폰의 부탁을 모두 지운다. */
+  wipe: () => Promise<void>;
 };
 
 function draftFrom(originalText: string, spokenText: string): TransferRequest {
@@ -65,7 +67,15 @@ export function usePracticeHelper(reply: Reply): Helper {
     clearTimeout(timer.current);
     setAnswered(false);
   };
+  const clear = () => {
+    stop();
+    setDraft(emptyRequest);
+  };
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  const sample = findSample(draft.originalText);
+  // 의심 문자를 딸이 확인해 준 것처럼 보이면 안 되므로, 확인이 안 됐다고 답한다.
+  const answer = sample?.kind === "의심" && reply !== "silent" ? "declined" : reply;
 
   // 딸이 답한 뒤의 내용. 빈칸은 딸이 채워 준 것으로 흉내 낸다.
   const request: TransferRequest = !answered
@@ -75,14 +85,14 @@ export function usePracticeHelper(reply: Reply): Helper {
         asked: draft,
         recipient: draft.recipient ?? "김민준",
         bank: draft.bank ?? "가상은행",
-        account: reply === "fixed" ? "000-00-111111" : (draft.account ?? "000-00-000000"),
+        account: answer === "fixed" ? "000-00-111111" : (draft.account ?? "000-00-000000"),
         amount: draft.amount ?? 100000,
         daughterNote: "본인과 통화해서 계좌가 맞는지 확인했어요",
       };
   const done = async () => {};
   return {
-    view: toMotherView(request, draft.originalText === sampleText ? "조카" : ""),
-    answer: !answered ? null : reply === "fixed" ? "confirmed" : reply,
+    view: toMotherView(request, sample?.relation),
+    answer: !answered ? null : answer === "fixed" ? "confirmed" : answer,
     create: async (originalText, spokenText) => {
       if (hasRealBankAccount(`${originalText}\n${spokenText}`)) throw new ApiError("real_bank");
       setDraft(draftFrom(originalText, spokenText));
@@ -100,10 +110,8 @@ export function usePracticeHelper(reply: Reply): Helper {
     reject: done,
     cancel: async () => stop(),
     refresh: done,
-    clear: () => {
-      stop();
-      setDraft(emptyRequest);
-    },
+    clear,
+    wipe: async () => clear(),
   };
 }
 
@@ -163,6 +171,10 @@ export function useLiveHelper(family: FamilyInfo, resumed: TransferRequest | nul
     refresh,
     clear: () => {
       localStorage.setItem(SEEN_KEY, request.id);
+      setRequest(emptyRequest);
+    },
+    wipe: async () => {
+      await api.clearAll();
       setRequest(emptyRequest);
     },
   };

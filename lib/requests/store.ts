@@ -14,6 +14,8 @@ export interface RequestStore {
    * 그사이 바뀌었으면 false. 비교와 저장은 한 번에 일어나야 한다.
    */
   replace(before: TransferRequest, after: TransferRequest): Promise<boolean>;
+  /** 가족의 부탁을 모두 지운다. */
+  deleteRequests(familyId: string): Promise<void>;
 }
 
 export interface FamilyStore {
@@ -65,6 +67,11 @@ export class MemoryStore implements Store {
     return true;
   }
 
+  async deleteRequests(familyId: string) {
+    for (const [key, request] of this.requests)
+      if (request.familyId === familyId) this.requests.delete(key);
+  }
+
   private codeTaken(code: string | null) {
     return code !== null && [...this.families.values()].some((family) => family.code === code);
   }
@@ -97,7 +104,7 @@ export class MemoryStore implements Store {
   async deleteFamily(id: string) {
     this.families.delete(id);
     for (const [key, actor] of this.members) if (actor.familyId === id) this.members.delete(key);
-    for (const [key, request] of this.requests) if (request.familyId === id) this.requests.delete(key);
+    await this.deleteRequests(id);
   }
 
   async addMember(tokenHash: string, actor: Actor) {

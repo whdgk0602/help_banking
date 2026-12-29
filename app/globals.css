@@ -147,3 +147,8 @@ aside input { width: 20px; height: 20px; accent-color: var(--blue); }
 /* 말하기 */
 .screen .mic.live:disabled { opacity: 1; }
 .screen p.said { font-size: 32px; font-weight: 700; line-height: 1.35; color: var(--blue); overflow-wrap: anywhere; }
+
+/* 문자 고르기 */
+.letter { flex: none; min-height: 88px; text-align: left; background: #e9edf2; color: var(--ink); border-radius: 18px; padding: 12px 18px; display: grid; gap: 4px; }
+.letter b { font-size: 22px; }
+.letter span { font-size: 20px; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

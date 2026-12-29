@@ -76,6 +76,12 @@ export class RequestService {
     return this.save(before, after);
   }
 
+  /** 시연을 처음부터 다시 하려고 가족의 부탁을 모두 지운다. */
+  async clear(actor: Actor): Promise<void> {
+    if (actor.role !== "mother") throw new RequestError("forbidden");
+    await this.store.deleteRequests(actor.familyId);
+  }
+
   private async save(before: TransferRequest, after: TransferRequest) {
     if (!(await this.store.replace(before, after))) throw new RequestError("conflict");
     return after;

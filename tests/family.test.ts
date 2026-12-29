@@ -199,3 +199,28 @@ describe("문자로 부탁 만들기", () => {
     expect(edited.body.concerns.join()).toContain("큰돈");
   });
 });
+
+describe("시연 초기화", () => {
+  const make = (phone: Phone) =>
+    phone.send(list.POST, "POST", { originalText: sampleText, spokenText: "10만 원" });
+
+  test("어머니가 지우면 두 폰의 목록이 비고, 연결은 남는다", async () => {
+    await enter(daughter, await start());
+    const { id } = (await make(mother)).body;
+    await mother.send(
+      (r) => action.POST(r, { params: Promise.resolve({ id, action: "ask" }) }),
+      "POST",
+    );
+    expect((await daughter.send(list.GET)).body).toHaveLength(1);
+    expect((await mother.send(list.DELETE, "DELETE")).status).toBe(200);
+    expect((await mother.send(list.GET)).body).toEqual([]);
+    expect(await daughter.send(list.GET)).toMatchObject({ status: 200, body: [] });
+  });
+
+  test("딸은 지울 수 없다", async () => {
+    await enter(daughter, await start());
+    await make(mother);
+    expect((await daughter.send(list.DELETE, "DELETE")).status).toBe(403);
+    expect((await mother.send(list.GET)).body).toHaveLength(1);
+  });
+});

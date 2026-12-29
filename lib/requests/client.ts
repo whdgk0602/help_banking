@@ -2,6 +2,9 @@ import type { Action, Role, TransferFields, TransferRequest } from "./types";
 
 export class ApiError extends Error {}
 
+/** 연결이 나쁠 때 끝없이 기다리지 않는다. AI 정리(최대 8초)보다는 길어야 한다. */
+const TIMEOUT_MS = 15_000;
+
 export type Realtime = { url: string; key: string; channel: string } | null;
 export type FamilyInfo = {
   role: Role;
@@ -19,6 +22,7 @@ export function makeApi(screen: Role) {
     const response = await fetch(path, {
       method,
       cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { "x-screen": screen, "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     }).catch(() => {
@@ -44,6 +48,7 @@ export function makeApi(screen: Role) {
     leave: () => call("/api/family", "DELETE"),
     practice: () => call<{ id: string }>("/api/practice", "POST"),
     list: () => call<TransferRequest[]>("/api/requests"),
+    clearAll: () => call("/api/requests", "DELETE"),
     create: (draft: Draft) => call<TransferRequest>("/api/requests", "POST", draft),
     edit: (id: string, edit: Edit) => call<TransferRequest>(`/api/requests/${id}`, "PATCH", edit),
     act: (id: string, action: Action, version?: number) =>

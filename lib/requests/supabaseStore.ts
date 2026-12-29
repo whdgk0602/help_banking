@@ -85,6 +85,10 @@ export class SupabaseStore implements Store {
     return rows?.length === 1;
   }
 
+  async deleteRequests(familyId: string) {
+    dataOf(await this.db.from("requests").delete().eq("family_id", familyId));
+  }
+
   async createFamily({ id, code, codeExpiresAt, paired, practice }: Family) {
     const result = await this.db
       .from("families")

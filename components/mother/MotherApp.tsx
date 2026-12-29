@@ -56,10 +56,22 @@ export default function MotherApp() {
       setMode({ name: "choose" });
     });
 
+  const practice = () => {
+    setError("");
+    setMode({ name: "practice" });
+  };
+
   if (mode.name === "practice")
-    return <PracticePhone onLeave={() => setMode({ name: "choose" })} />;
+    return (
+      <PracticePhone
+        onLeave={() => {
+          setMode({ name: "loading" });
+          void run(load);
+        }}
+      />
+    );
   if (mode.name === "live")
-    return <LivePhone family={mode.family} resumed={mode.resumed} onLeave={leave} />;
+    return <LivePhone family={mode.family} resumed={mode.resumed} onLeave={leave} onPractice={practice} />;
 
   const alert = error && (
     <p className="problem" role="alert">
@@ -67,7 +79,7 @@ export default function MotherApp() {
     </p>
   );
   const practiceButton = (
-    <button className="sub" onClick={() => setMode({ name: "practice" })}>
+    <button className="sub" onClick={practice}>
       혼자 연습하기
     </button>
   );
@@ -186,11 +198,20 @@ function LivePhone({
   family,
   resumed,
   onLeave,
+  onPractice,
 }: {
   family: FamilyInfo;
   resumed: TransferRequest | null;
   onLeave: () => void;
+  onPractice: () => void;
 }) {
   const helper = useLiveHelper(family, resumed);
-  return <MotherPhone helper={helper} start={resumed ? "wait" : "message"} onLeave={onLeave} />;
+  return (
+    <MotherPhone
+      helper={helper}
+      start={resumed ? "wait" : "message"}
+      onLeave={onLeave}
+      onPractice={onPractice}
+    />
+  );
 }
