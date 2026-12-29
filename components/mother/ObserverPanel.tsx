@@ -67,7 +67,7 @@ export default function ObserverPanel({
         {practice
           ? "음성 인식과 딸의 답은 흉내예요. 딸의 답은 5초 뒤에 도착해요. "
           : "딸 폰과 연결돼 있어요. 음성 인식은 흉내예요. "}
-        무슨 말을 해도 10만 원으로 나와요. 이름과 계좌는 모두 가상이에요.
+        말하기는 무슨 말을 해도 “10만 원 보내줘”로 처리하고, 글자로 적으면 적은 대로 정리해요. 이름과 계좌는 모두 가상이에요.
       </p>
       <div className="row">
         <button onClick={onReset}>새로 시작</button>

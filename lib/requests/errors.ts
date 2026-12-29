@@ -3,6 +3,7 @@ const httpStatus = {
   forbidden: 403,
   not_found: 404,
   invalid_input: 400,
+  real_bank: 400,
   invalid_transition: 409,
   missing_fields: 409,
   stale_version: 409,

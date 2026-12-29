@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { toMotherView, type MotherView } from "@/lib/motherView";
-import { makeApi, type FamilyInfo } from "@/lib/requests/client";
+import { findConcerns } from "@/lib/extract/concerns";
+import { hasRealBankAccount, readByRules } from "@/lib/extract/rules";
+import { ApiError, makeApi, type Edit, type FamilyInfo } from "@/lib/requests/client";
 import { newer } from "@/lib/requests/merge";
 import type { TransferRequest } from "@/lib/requests/types";
-import { concernsFor, sampleRequest } from "@/lib/sample";
+import { sampleSpoken, sampleText } from "@/lib/sample";
 import { useSync } from "@/lib/useSync";
 
 /** 어머니 화면이 부탁을 다루는 방법. 연습은 가짜로, 연결된 폰은 서버로 처리한다. */
@@ -11,7 +13,10 @@ export type Helper = {
   view: MotherView;
   /** 딸의 답. 아직 없으면 null */
   answer: "confirmed" | "declined" | "silent" | null;
-  create: () => Promise<void>;
+  /** 문자와 말을 정리해 부탁을 만든다. */
+  create: (originalText: string, spokenText: string) => Promise<void>;
+  /** 부탁하기 전에 어머니가 직접 고친다. */
+  fix: (edit: Edit) => Promise<void>;
   ask: () => Promise<void>;
   /** 어머니가 본 버전을 함께 보낸다. */
   approve: (seenVersion: number) => Promise<void>;
@@ -22,16 +27,22 @@ export type Helper = {
   clear: () => void;
 };
 
-const emptyRequest: TransferRequest = {
-  ...sampleRequest,
-  id: "",
-  familyId: "",
-  version: 1,
-  concerns: concernsFor(sampleRequest.originalText),
-  daughterNote: null,
-  asked: null,
-  status: "draft",
-};
+function draftFrom(originalText: string, spokenText: string): TransferRequest {
+  const fields = readByRules(originalText, spokenText);
+  return {
+    ...fields,
+    id: "",
+    familyId: "",
+    version: 1,
+    originalText,
+    spokenText,
+    concerns: findConcerns(originalText, fields),
+    daughterNote: null,
+    asked: null,
+    status: "draft",
+  };
+}
+const emptyRequest = draftFrom(sampleText, sampleSpoken);
 
 /* ── 혼자 연습 ── */
 
@@ -45,7 +56,9 @@ export type Reply = keyof typeof replies;
 
 const REPLY_AFTER_MS = 5000;
 
+/** 서버 없이 이 폰 안에서만 돌아간다. 문자는 규칙으로만 정리한다. */
 export function usePracticeHelper(reply: Reply): Helper {
+  const [draft, setDraft] = useState(emptyRequest);
   const [answered, setAnswered] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const stop = () => {
@@ -54,17 +67,31 @@ export function usePracticeHelper(reply: Reply): Helper {
   };
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const request: TransferRequest = {
-    ...emptyRequest,
-    asked: sampleRequest,
-    daughterNote: "조카와 통화해서 계좌가 맞는지 확인했어요",
-    account: answered && reply === "fixed" ? "000-00-111111" : sampleRequest.account,
-  };
+  // 딸이 답한 뒤의 내용. 빈칸은 딸이 채워 준 것으로 흉내 낸다.
+  const request: TransferRequest = !answered
+    ? draft
+    : {
+        ...draft,
+        asked: draft,
+        recipient: draft.recipient ?? "김민준",
+        bank: draft.bank ?? "가상은행",
+        account: reply === "fixed" ? "000-00-111111" : (draft.account ?? "000-00-000000"),
+        amount: draft.amount ?? 100000,
+        daughterNote: "본인과 통화해서 계좌가 맞는지 확인했어요",
+      };
   const done = async () => {};
   return {
-    view: toMotherView(request, "조카"),
+    view: toMotherView(request, draft.originalText === sampleText ? "조카" : ""),
     answer: !answered ? null : reply === "fixed" ? "confirmed" : reply,
-    create: done,
+    create: async (originalText, spokenText) => {
+      if (hasRealBankAccount(`${originalText}\n${spokenText}`)) throw new ApiError("real_bank");
+      setDraft(draftFrom(originalText, spokenText));
+    },
+    fix: async (edit) =>
+      setDraft((now) => {
+        const next = { ...now, ...edit };
+        return { ...next, concerns: findConcerns(next.originalText, next) };
+      }),
     ask: async () => {
       stop();
       timer.current = setTimeout(() => setAnswered(true), REPLY_AFTER_MS);
@@ -73,7 +100,10 @@ export function usePracticeHelper(reply: Reply): Helper {
     reject: done,
     cancel: async () => stop(),
     refresh: done,
-    clear: stop,
+    clear: () => {
+      stop();
+      setDraft(emptyRequest);
+    },
   };
 }
 
@@ -123,7 +153,9 @@ export function useLiveHelper(family: FamilyInfo, resumed: TransferRequest | nul
           : waiting && silent
             ? "silent"
             : null,
-    create: async () => setRequest(await api.create(sampleRequest)),
+    create: async (originalText, spokenText) =>
+      setRequest(await api.create({ originalText, spokenText })),
+    fix: async (edit) => receive(await api.edit(request.id, edit)),
     ask: () => act(request.id, "ask"),
     approve: (seenVersion) => act(request.id, "approve", seenVersion),
     reject: () => act(request.id, "reject"),

@@ -10,16 +10,4 @@ export const message = {
 
 export const sampleText = [message.greeting, "", ...message.accountLines].join("\n");
 
-/** 문자와 말을 정리한 결과. 5단계에서 AI가 정리한 값으로 바뀐다. */
-export const sampleRequest = {
-  originalText: sampleText,
-  spokenText: "10만 원 보내줘",
-  recipient: "김민준",
-  bank: "가상은행",
-  account: "000-00-000000",
-  amount: 100000,
-};
-
-/** 확인이 필요한 점. 지금은 예시 문자만 알아보고, 5단계에서 규칙으로 판단한다. */
-export const concernsFor = (originalText: string) =>
-  originalText === sampleText ? ["저장되지 않은 번호에서 온 문자예요."] : [];
+export const sampleSpoken = "10만 원 보내줘";

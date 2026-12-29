@@ -1,9 +1,5 @@
 import { notifyFamily } from "@/lib/realtime";
-import { families, guard, readJson, sessionCookie } from "@/lib/requests/http";
-
-/** Vercel이 채워 주는 접속 주소. 번호를 넣어본 횟수를 셀 때만 쓰고, 해시로 저장한다. */
-const ipOf = (request: Request) =>
-  request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+import { families, guard, ipOf, readJson, sessionCookie } from "@/lib/requests/http";
 
 /** 딸 폰: 어머니 폰에 보이는 번호로 연결하기 */
 export function POST(request: Request) {

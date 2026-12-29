@@ -1,6 +1,7 @@
 import { RequestError } from "@/lib/requests/errors";
 import { families, findActor, guard, service, sessionCookie } from "@/lib/requests/http";
-import { concernsFor, sampleRequest } from "@/lib/sample";
+import { readByRules } from "@/lib/extract/rules";
+import { sampleSpoken, sampleText } from "@/lib/sample";
 import type { Actor } from "@/lib/requests/types";
 
 // 어머니 폰 없이 딸 화면을 혼자 연습하기 위한 주소.
@@ -20,7 +21,11 @@ export function POST(request: Request) {
       throw new RequestError("forbidden");
 
     const mother: Actor = { familyId: daughter.familyId, role: "mother" };
-    const { id } = await service.create(mother, sampleRequest, concernsFor);
+    const { id } = await service.create(mother, {
+      originalText: sampleText,
+      spokenText: sampleSpoken,
+      ...readByRules(sampleText, sampleSpoken),
+    });
     await service.act(mother, id, "ask");
     return Response.json({ id }, { status: 201, headers });
   });

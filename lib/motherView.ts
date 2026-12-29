@@ -1,6 +1,7 @@
 import { formatWon } from "./money";
 import { changesByDaughter, type Change } from "./requests/changes";
-import type { TransferRequest } from "./requests/types";
+import { hasBlank } from "./requests/rules";
+import type { TransferFields, TransferRequest } from "./requests/types";
 
 /** 어머니 화면에 보여줄 말로 바꾼 부탁 */
 export type MotherView = {
@@ -9,21 +10,28 @@ export type MotherView = {
   amountText: string;
   bank: string;
   account: string;
-  concern: string;
+  concerns: string[];
   note: string | null;
   changes: Change[];
+  /** 못 찾은 칸이 있는지 */
+  hasBlank: boolean;
+  fields: TransferFields;
 };
+
+const BLANK = "아직 몰라요";
 
 export function toMotherView(request: TransferRequest, relation = ""): MotherView {
   return {
     version: request.version,
-    recipient: `${relation} ${request.recipient ?? "빈칸"}`.trim(),
-    amountText: request.amount === null ? "빈칸" : formatWon(request.amount),
-    bank: request.bank ?? "은행 빈칸",
-    account: request.account ?? "계좌 빈칸",
-    concern: [...request.concerns, "딸이 먼저 확인할게요."].join(" "),
+    recipient: `${relation} ${request.recipient ?? BLANK}`.trim(),
+    amountText: request.amount === null ? BLANK : formatWon(request.amount),
+    bank: request.bank ?? (request.account ? "은행 모름" : ""),
+    account: request.account ?? BLANK,
+    concerns: request.concerns,
     note: request.daughterNote,
     changes: changesByDaughter(request),
+    hasBlank: hasBlank(request),
+    fields: request,
   };
 }
 

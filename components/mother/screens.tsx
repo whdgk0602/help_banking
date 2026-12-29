@@ -1,14 +1,17 @@
 import { useState, type ReactNode } from "react";
 import ChangeList from "@/components/ChangeList";
 import { approvalSpeech, type MotherView } from "@/lib/motherView";
-import { message } from "@/lib/sample";
+import { formatWon } from "@/lib/money";
+import { message, sampleSpoken, sampleText } from "@/lib/sample";
 import { speak } from "@/lib/speech";
 import type { Helper } from "./helper";
 
 export const screenNames = {
   message: "문자 보기",
+  paste: "문자 붙여넣기",
   say: "말로 부탁",
   check: "부탁 확인",
+  write: "직접 적기",
   wait: "기다리기",
   approve: "송금 승인",
   finger: "지문 확인",
@@ -27,6 +30,9 @@ type ScreenProps = {
   reset: () => void;
   helper: Helper;
   seenVersion: number;
+  /** 부탁할 문자 */
+  text: string;
+  setText: (text: string) => void;
 };
 
 export function Screen({
@@ -56,13 +62,24 @@ const BankAccount = ({ view }: { view: MotherView }) => (
   </dd>
 );
 
-function MessageScreen({ go }: ScreenProps) {
+function MessageScreen({ go, setText }: ScreenProps) {
   return (
     <Screen
       actions={
-        <button className="big" onClick={() => go("say")}>
-          딸에게 부탁
-        </button>
+        <>
+          <button
+            className="big"
+            onClick={() => {
+              setText(sampleText);
+              go("say");
+            }}
+          >
+            딸에게 부탁
+          </button>
+          <button className="sub" onClick={() => go("paste")}>
+            다른 문자 붙여넣기
+          </button>
+        </>
       }
     >
       <div className="from">
@@ -77,19 +94,101 @@ function MessageScreen({ go }: ScreenProps) {
   );
 }
 
-function SayScreen({ go, act, helper }: ScreenProps) {
-  const [listening, setListening] = useState(false);
+function PasteScreen({ go, text, setText }: ScreenProps) {
+  const [pasted, setPasted] = useState(text === sampleText ? "" : text);
+  return (
+    <Screen
+      actions={
+        <>
+          <button
+            className="big"
+            disabled={!pasted.trim()}
+            onClick={() => {
+              setText(pasted.trim());
+              go("say");
+            }}
+          >
+            딸에게 부탁
+          </button>
+          <button className="sub" onClick={() => go("message")}>
+            뒤로
+          </button>
+        </>
+      }
+    >
+      <h2>받은 문자를 붙여넣으세요</h2>
+      <p className="warn">연습용이에요. 진짜 이름이나 계좌는 넣지 마세요.</p>
+      <textarea
+        aria-label="받은 문자"
+        rows={6}
+        maxLength={2000}
+        value={pasted}
+        placeholder="여기를 길게 누르면 붙여넣을 수 있어요"
+        onChange={(e) => setPasted(e.target.value)}
+      />
+    </Screen>
+  );
+}
+
+function SayScreen({ go, act, helper, text }: ScreenProps) {
+  // 음성 인식은 아직 흉내라서, 말하기를 누르면 언제나 같은 말로 처리한다.
+  const [way, setWay] = useState<"ready" | "listening" | "typing">("ready");
+  const [typed, setTyped] = useState("");
+  const back = text === sampleText ? "message" : "paste";
+
+  if (way === "typing")
+    return (
+      <Screen
+        actions={
+          <>
+            <button
+              className="big"
+              disabled={!typed.trim()}
+              onClick={() => act(() => helper.create(text, typed.trim()), "check")}
+            >
+              다 적었어요
+            </button>
+            <button className="sub" onClick={() => setWay("ready")}>
+              말로 하기
+            </button>
+          </>
+        }
+      >
+        <h2>
+          딸에게 부탁할 말을
+          <br />
+          적어 주세요
+        </h2>
+        <textarea
+          aria-label="부탁할 말"
+          rows={3}
+          maxLength={500}
+          value={typed}
+          placeholder="예: 10만 원 보내줘"
+          onChange={(e) => setTyped(e.target.value)}
+        />
+      </Screen>
+    );
+
+  const listening = way === "listening";
   return (
     <Screen
       center
       actions={
         <>
-          {listening && (
-            <button className="big" onClick={() => act(helper.create, "check")}>
+          {listening ? (
+            <button
+              className="big"
+              onClick={() => act(() => helper.create(text, sampleSpoken), "check")}
+            >
               다 말했어요
             </button>
+          ) : (
+            <button className="sub" onClick={() => setWay("typing")}>
+              글자로 적기
+            </button>
           )}
-          <button className="sub" onClick={() => go("message")}>
+          <button className="sub" onClick={() => go(back)}>
             뒤로
           </button>
         </>
@@ -110,7 +209,7 @@ function SayScreen({ go, act, helper }: ScreenProps) {
       <button
         className={listening ? "round mic live" : "round mic"}
         aria-label="눌러서 말하기"
-        onClick={() => setListening(true)}
+        onClick={() => setWay("listening")}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" aria-hidden>
           <rect x="9" y="2.5" width="6" height="12" rx="3" fill="#fff" />
@@ -124,6 +223,58 @@ function SayScreen({ go, act, helper }: ScreenProps) {
             : "가운데를 누르고 말씀하세요"}
         </b>
       </p>
+    </Screen>
+  );
+}
+
+function WriteScreen({ go, act, helper }: ScreenProps) {
+  const { fields } = helper.view;
+  const [recipient, setRecipient] = useState(fields.recipient ?? "");
+  const [account, setAccount] = useState(fields.account ?? "");
+  const [amount, setAmount] = useState(fields.amount?.toString() ?? "");
+  const save = () =>
+    helper.fix({
+      recipient: recipient.trim() || null,
+      bank: account ? "가상은행" : fields.bank,
+      account: account || null,
+      amount: Number(amount) || null,
+    });
+  return (
+    <Screen
+      actions={
+        <>
+          <button className="big" onClick={() => act(save, "check")}>
+            다 적었어요
+          </button>
+          <button className="sub" onClick={() => go("check")}>
+            뒤로
+          </button>
+        </>
+      }
+    >
+      <h2>아는 것만 적어 주세요</h2>
+      <p>모르는 칸은 비워 두면 딸이 채워요.</p>
+      <label>
+        받는 사람
+        <input value={recipient} maxLength={30} onChange={(e) => setRecipient(e.target.value)} />
+      </label>
+      <label>
+        보낼 돈 {Number(amount) > 0 && <b>{formatWon(Number(amount))}</b>}
+        <input
+          value={amount && Number(amount).toLocaleString("ko-KR")}
+          inputMode="numeric"
+          onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 12))}
+        />
+      </label>
+      <label>
+        가상은행 계좌
+        <input
+          value={account}
+          inputMode="numeric"
+          maxLength={30}
+          onChange={(e) => setAccount(e.target.value.replace(/[^0-9-]/g, ""))}
+        />
+      </label>
     </Screen>
   );
 }
@@ -149,6 +300,9 @@ function CheckScreen({ go, act, helper }: ScreenProps) {
         부탁할까요?
       </h2>
       <NotSentYet />
+      {view.concerns.length > 1 && (
+        <p className="warn">확인할 점이 {view.concerns.length}개 있어요. 아래에 적어 뒀어요.</p>
+      )}
       <dl className="facts">
         <div>
           <dt>받는 사람</dt>
@@ -163,7 +317,22 @@ function CheckScreen({ go, act, helper }: ScreenProps) {
           <BankAccount view={view} />
         </div>
       </dl>
-      <p className="warn">{view.concern}</p>
+      {view.hasBlank && (
+        <>
+          <p>모르는 칸은 딸이 채워 줄 거예요.</p>
+          <button className="sub" onClick={() => go("write")}>
+            직접 적기
+          </button>
+        </>
+      )}
+      <div className="warn">
+        <ul>
+          {view.concerns.map((concern) => (
+            <li key={concern}>{concern}</li>
+          ))}
+        </ul>
+        <p>딸이 먼저 확인할게요.</p>
+      </div>
     </Screen>
   );
 }
@@ -305,8 +474,10 @@ function EndScreen({
 
 export const screens: Record<ScreenId, (props: ScreenProps) => ReactNode> = {
   message: MessageScreen,
+  paste: PasteScreen,
   say: SayScreen,
   check: CheckScreen,
+  write: WriteScreen,
   wait: WaitScreen,
   approve: ApproveScreen,
   finger: FingerScreen,

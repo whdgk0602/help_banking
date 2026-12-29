@@ -1,3 +1,4 @@
+import { findConcerns } from "@/lib/extract/concerns";
 import { FamilyService } from "@/lib/family/service";
 import { hashToken } from "@/lib/family/token";
 import { notifyFamily } from "@/lib/realtime";
@@ -6,7 +7,7 @@ import { RequestService } from "./service";
 import { store } from "./store";
 import type { Actor, Role } from "./types";
 
-export const service = new RequestService(store);
+export const service = new RequestService(store, findConcerns);
 export const families = new FamilyService(store);
 
 const cookieName = (role: Role) => `${role}_session`;
@@ -66,6 +67,10 @@ export const respond = (
     if (notify) await notifyFamily(actor.familyId);
     return Response.json(result, { status });
   });
+
+/** Vercel이 채워 주는 접속 주소. 횟수를 셀 때만 쓰고, 해시로 저장한다. */
+export const ipOf = (request: Request) =>
+  request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
 
 export async function readJson(request: Request): Promise<unknown> {
   const text = await request.text();

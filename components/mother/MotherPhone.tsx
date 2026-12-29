@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { approvalSpeech } from "@/lib/motherView";
 import { errorMessage } from "@/lib/requests/client";
+import { sampleText } from "@/lib/sample";
 import { speak, stopSpeaking } from "@/lib/speech";
 import type { Helper } from "./helper";
 import ObserverPanel, { type LogRow, type PracticeChoice } from "./ObserverPanel";
@@ -26,6 +27,8 @@ export default function MotherPhone({
   const [observing, setObserving] = useState(false);
   const [problem, setProblem] = useState("");
   const [seenVersion, setSeenVersion] = useState(0);
+  const [text, setText] = useState(sampleText);
+  const [working, setWorking] = useState(false);
   const shownAt = useRef(0);
   const busy = useRef(false);
 
@@ -66,6 +69,8 @@ export default function MotherPhone({
     if (busy.current) return;
     busy.current = true;
     setProblem("");
+    // 금방 끝나면 깜빡이지 않게, 조금 걸릴 때만 알린다.
+    const slow = setTimeout(() => setWorking(true), 400);
     try {
       await work();
       go(next);
@@ -73,12 +78,15 @@ export default function MotherPhone({
       setProblem(errorMessage(e));
       await helper.refresh().catch(() => {});
     } finally {
+      clearTimeout(slow);
+      setWorking(false);
       busy.current = false;
     }
   }
 
   function reset() {
     helper.clear();
+    setText(sampleText);
     setLog([]);
     setObserving(false);
     show("message");
@@ -101,6 +109,11 @@ export default function MotherPhone({
           <span>연습용 화면, 실제 송금 안 됨</span>
           <button onClick={() => setObserving(true)}>진행자</button>
         </div>
+        {working && (
+          <p className="working" role="status">
+            잠시만 기다려 주세요.
+          </p>
+        )}
         {problem && (
           <p className="problem" role="alert">
             {problem}
@@ -110,6 +123,8 @@ export default function MotherPhone({
           key={current}
           helper={helper}
           seenVersion={seenVersion}
+          text={text}
+          setText={setText}
           go={go}
           act={act}
           reset={reset}

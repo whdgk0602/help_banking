@@ -3,7 +3,9 @@ import * as family from "@/app/api/family/route";
 import * as join from "@/app/api/family/join/route";
 import * as practice from "@/app/api/practice/route";
 import * as list from "@/app/api/requests/route";
+import * as one from "@/app/api/requests/[id]/route";
 import * as action from "@/app/api/requests/[id]/[action]/route";
+import { sampleText } from "@/lib/sample";
 import { Phone } from "./helpers";
 
 const draft = {
@@ -166,5 +168,34 @@ describe("혼자 연습", () => {
   test("연습 가족이라고 알려준다", async () => {
     await daughter.send(practice.POST, "POST");
     expect((await info(daughter)).body.practice).toBe(true);
+  });
+});
+
+describe("문자로 부탁 만들기", () => {
+  test("문자와 말만 보내면 서버가 정리한다", async () => {
+    await enter(daughter, await start());
+    const { body } = await mother.send(list.POST, "POST", { originalText: sampleText, spokenText: "십만 원 보내줘" });
+    expect(body).toMatchObject({ recipient: "김민준", account: "000-00-000000", amount: 100000, status: "draft" });
+  });
+
+  test("진짜 은행 계좌가 든 문자는 저장하지 않는다", async () => {
+    await start();
+    const response = await mother.send(list.POST, "POST", {
+      originalText: "국민은행 123456-01-123456 김민준",
+      spokenText: "",
+    });
+    expect(response).toMatchObject({ status: 400, body: { error: "real_bank" } });
+    expect((await mother.send(list.GET)).body).toEqual([]);
+  });
+
+  test("금액을 고치면 확인할 점도 다시 판단한다", async () => {
+    await start();
+    const { id } = (await mother.send(list.POST, "POST", { originalText: sampleText, spokenText: "10만 원" })).body;
+    const edited = await mother.send(
+      (r) => one.PATCH(r, { params: Promise.resolve({ id }) }),
+      "PATCH",
+      { amount: 5000000 },
+    );
+    expect(edited.body.concerns.join()).toContain("큰돈");
   });
 });

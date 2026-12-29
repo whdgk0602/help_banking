@@ -24,5 +24,5 @@ test("예시 문자의 확인이 필요한 점은 서버가 붙인다", async ()
   const create = async (originalText: string) =>
     (await mother.send(list.POST, "POST", { originalText, spokenText: "" })).body.concerns;
   expect(await create(sampleText)).toEqual(["저장되지 않은 번호에서 온 문자예요."]);
-  expect(await create("다른 문자")).toEqual([]);
+  expect(await create("다른 문자")).toEqual(["누가 보낸 문자인지 아직 확인하지 않았어요."]);
 });

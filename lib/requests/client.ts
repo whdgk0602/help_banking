@@ -11,7 +11,7 @@ export type FamilyInfo = {
   realtime: Realtime;
 };
 export type Edit = Partial<TransferFields & { daughterNote: string | null }>;
-export type Draft = TransferFields & { originalText: string; spokenText: string };
+export type Draft = { originalText: string; spokenText: string };
 
 /** screen: 한 브라우저에 두 화면을 띄워도 섞이지 않게, 어느 화면이 부르는지 알려준다. */
 export function makeApi(screen: Role) {
@@ -59,6 +59,8 @@ const messages: Record<string, string> = {
   bad_code: "번호가 맞지 않거나 시간이 지났어요. 어머니 폰의 번호를 다시 확인해 주세요.",
   too_many: "번호를 여러 번 넣었어요. 10분 뒤에 다시 해 주세요.",
   invalid_input: "적은 내용을 다시 확인해 주세요.",
+  real_bank:
+    "연습용이라 진짜 은행 계좌가 든 문자는 쓸 수 없어요. 은행 이름을 “가상은행”으로 바꿔 주세요.",
   missing_fields: "빈칸을 모두 채워 주세요.",
   invalid_transition: "그사이 부탁의 상태가 바뀌었어요. 지금 상태를 보여드릴게요.",
   conflict: "그사이 내용이 바뀌었어요. 다시 확인해 주세요.",

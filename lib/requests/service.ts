@@ -3,21 +3,20 @@ import { RequestError } from "./errors";
 import { approveInput, createInput, editInput, parse } from "./input";
 import { editable, hasBlank, isFinished, transitions } from "./rules";
 import type { RequestStore } from "./store";
-import type { Action, Actor, TransferRequest } from "./types";
+import type { Action, Actor, TransferFields, TransferRequest } from "./types";
 
 /** 어머니가 부탁하기 전의 내용은 딸에게 없는 것으로 보인다. */
 const canSee = (actor: Actor, request: TransferRequest) =>
   actor.role === "mother" || request.status !== "draft";
 
 export class RequestService {
-  constructor(private store: RequestStore) {}
+  /** 확인이 필요한 점은 화면이 보낸 값을 쓰지 않고 서버가 findConcerns로 판단한다. */
+  constructor(
+    private store: RequestStore,
+    private findConcerns: (originalText: string, fields: TransferFields) => string[] = () => [],
+  ) {}
 
-  /** 확인이 필요한 점은 화면이 보낸 값을 쓰지 않고 findConcerns로 서버가 판단한다. */
-  async create(
-    actor: Actor,
-    input: unknown,
-    findConcerns: (originalText: string) => string[] = () => [],
-  ): Promise<TransferRequest> {
+  async create(actor: Actor, input: unknown): Promise<TransferRequest> {
     if (actor.role !== "mother") throw new RequestError("forbidden");
     const draft = parse(createInput, input);
     const request: TransferRequest = {
@@ -25,7 +24,7 @@ export class RequestService {
       id: randomUUID(),
       familyId: actor.familyId,
       version: 1,
-      concerns: findConcerns(draft.originalText),
+      concerns: this.findConcerns(draft.originalText, draft),
       daughterNote: null,
       asked: null,
       status: "draft",
@@ -57,7 +56,8 @@ export class RequestService {
     const keys = Object.keys(changes) as (keyof typeof changes)[];
     if (keys.every((key) => before[key] === after[key])) return before;
     // 버전이 올라가면 어머니가 전에 본 내용으로는 승인할 수 없다.
-    return this.save(before, { ...after, version: before.version + 1 });
+    const concerns = this.findConcerns(before.originalText, after);
+    return this.save(before, { ...after, concerns, version: before.version + 1 });
   }
 
   async act(actor: Actor, id: string, action: Action, input?: unknown): Promise<TransferRequest> {
