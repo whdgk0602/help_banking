@@ -1,0 +1,127 @@
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { approvalSpeech } from "@/lib/motherView";
+import { errorMessage } from "@/lib/requests/client";
+import { speak, stopSpeaking } from "@/lib/speech";
+import type { Helper } from "./helper";
+import ObserverPanel, { type LogRow, type PracticeChoice } from "./ObserverPanel";
+import { screenNames, screens, type ScreenId } from "./screens";
+
+// 두 번 연달아 누르면 두 번째 터치가 새 화면의 버튼에 닿을 수 있어 잠깐 무시한다.
+const TAP_GUARD_MS = 500;
+
+export default function MotherPhone({
+  helper,
+  start = "message",
+  practice,
+  onLeave,
+}: {
+  helper: Helper;
+  start?: ScreenId;
+  practice?: PracticeChoice;
+  onLeave: () => void;
+}) {
+  const [current, setCurrent] = useState<ScreenId>(start);
+  const [log, setLog] = useState<LogRow[]>([]);
+  const [misses, setMisses] = useState(0);
+  const [observing, setObserving] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [seenVersion, setSeenVersion] = useState(0);
+  const shownAt = useRef(0);
+  const busy = useRef(false);
+
+  useEffect(() => {
+    shownAt.current = Date.now();
+    return stopSpeaking;
+  }, []);
+
+  function show(id: ScreenId) {
+    stopSpeaking();
+    shownAt.current = Date.now();
+    setMisses(0);
+    setProblem("");
+    setCurrent(id);
+    if (id === "approve") {
+      setSeenVersion(helper.view.version);
+      // 휴대폰은 누른 직후에만 소리를 허용하므로 여기서 바로 읽는다.
+      speak(approvalSpeech(helper.view));
+    }
+  }
+
+  function go(id: ScreenId) {
+    const seconds = Math.round((Date.now() - shownAt.current) / 1000);
+    setLog((rows) => [...rows, { name: screenNames[current], seconds, misses }]);
+    show(id);
+  }
+
+  // 승인하려는 사이 딸이 내용을 고치면, 바뀐 내용을 처음부터 다시 보여준다.
+  const deciding = current === "approve" || current === "finger";
+  useEffect(() => {
+    if (!deciding || helper.view.version === seenVersion) return;
+    go("approve");
+    setProblem("따님이 방금 내용을 바꿨어요. 다시 봐 주세요.");
+  }, [deciding, helper.view.version, seenVersion]);
+
+  /** 서버 일이 성공했을 때만 다음 화면으로 간다. */
+  async function act(work: () => Promise<void>, next: ScreenId) {
+    if (busy.current) return;
+    busy.current = true;
+    setProblem("");
+    try {
+      await work();
+      go(next);
+    } catch (e) {
+      setProblem(errorMessage(e));
+      await helper.refresh().catch(() => {});
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  function reset() {
+    helper.clear();
+    setLog([]);
+    setObserving(false);
+    show("message");
+  }
+
+  function guardDoubleTap(e: MouseEvent) {
+    if (Date.now() - shownAt.current < TAP_GUARD_MS) e.stopPropagation();
+  }
+
+  function countMiss(e: MouseEvent) {
+    if (!(e.target as Element).closest("button")) setMisses((n) => n + 1);
+  }
+
+  const CurrentScreen = screens[current];
+
+  return (
+    <main className={observing ? "observing" : undefined}>
+      <div className="phone" onClickCapture={guardDoubleTap} onClick={countMiss}>
+        <div className="strip">
+          <span>연습용 화면, 실제 송금 안 됨</span>
+          <button onClick={() => setObserving(true)}>진행자</button>
+        </div>
+        {problem && (
+          <p className="problem" role="alert">
+            {problem}
+          </p>
+        )}
+        <CurrentScreen
+          key={current}
+          helper={helper}
+          seenVersion={seenVersion}
+          go={go}
+          act={act}
+          reset={reset}
+        />
+      </div>
+      <ObserverPanel
+        rows={[...log, { name: screenNames[current], seconds: null, misses }]}
+        practice={practice}
+        onReset={reset}
+        onLeave={onLeave}
+        onClose={() => setObserving(false)}
+      />
+    </main>
+  );
+}

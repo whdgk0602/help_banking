@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>부탁 뱅킹 어머니 폰</title>
+<meta name="claude:search" content="부탁 뱅킹의 어머니 폰 시연 화면. 결혼 소식 문자를 받고 딸에게 송금을 부탁한 뒤, 딸이 확인한 내용을 보고 승인하는 과정을 눌러볼 수 있는 큰 글씨 모형이다. 진행자는 화면별 시간과 빗나간 터치를 볼 수 있다. 사용성 시험용 프로토타입, 클릭 목업.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--out:#dfe8f3;--outink:#14253a;--ink:#15202e;--soft:#4c5b6d;--blue:#12437a;--sun:#ffd24a;--pale:#eef3f9;--line:#c9d4e1}
+:root[data-theme=dark]{--out:#0e1a29;--outink:#e8eff8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--out:#0e1a29;--outink:#e8eff8}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--out);color:var(--outink);font:17px/1.5 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+h1,h2,p,dl,dd,ol{margin:0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{min-height:100%;display:flex;justify-content:center;align-items:center;gap:56px;padding:24px}
+.phone{width:400px;height:min(820px,calc(100vh - 48px));min-height:640px;border:10px solid #17191d;border-radius:44px;overflow:hidden;background:#fff;color:var(--ink);display:flex;flex-direction:column;flex:none;position:relative}
+.strip{display:flex;justify-content:space-between;align-items:center;background:#17191d;color:#fff;font-size:14px;padding:2px 8px 2px 18px;flex:none}
+.strip button{background:none;color:#fff;font-size:14px;min-height:44px;padding:0 12px;text-decoration:underline}
+.screen{flex:1;display:none;flex-direction:column;overflow-y:auto;padding:22px 20px 24px;gap:18px}
+.screen.on{display:flex}
+.screen h2{font-size:30px;line-height:1.35;font-weight:800;letter-spacing:-.02em}
+.screen p{font-size:21px;line-height:1.5}
+.end{margin-top:auto;display:grid;gap:12px}
+.big{min-height:76px;border-radius:20px;background:var(--blue);color:#fff;font-size:26px;font-weight:700;padding:12px 16px}
+.sub{min-height:64px;border-radius:20px;background:#fff;border:2px solid var(--blue);color:var(--blue);font-size:22px;font-weight:700;padding:10px 16px}
+.facts{background:var(--pale);border-radius:20px;padding:18px 20px;display:grid;gap:14px}
+.facts dt{font-size:18px;color:var(--soft)}
+.facts dd{font-size:26px;font-weight:700;line-height:1.3}
+.facts dd.amt{font-size:40px;font-weight:800;color:var(--blue)}
+.warn{background:var(--sun);border-radius:16px;padding:14px 18px;font-weight:700}
+.from{border-bottom:1px solid var(--line);padding-bottom:14px}
+.from b{display:block;font-size:26px}
+.from span{color:var(--soft);font-size:18px}
+.bubble{background:#e9edf2;border-radius:6px 22px 22px 22px;padding:18px 20px}
+.bubble p+p{margin-top:10px}
+.center{align-items:center;text-align:center}
+.center .end{width:100%}
+</style>
+<main>
+<div class="phone" id="phone">
+ <div class="strip"><span>연습용 화면, 실제 송금 안 됨</span><button id="obsBtn">진행자</button></div>
+
+ <section class="screen on" id="s-msg" data-n="문자 보기">
+  <div class="from"><b>010-0000-1234</b><span>저장되지 않은 번호, 오늘 오전 11:20</span></div>
+  <div class="bubble">
+   <p>이모, 저 민준이에요. 다음 달에 결혼합니다. 꼭 직접 찾아뵙고 인사드려야 하는데 먼저 문자로 소식 전해요.</p>
+   <p>마음 전하실 곳<br>가상은행 000-00-000000<br>김민준</p>
+  </div>
+  <div class="end">
+   <button class="big" data-go="s-say">딸에게 부탁</button>
+  </div>
+ </section>
+
+ <section class="screen center" id="s-say" data-n="말로 부탁">
+  <style>
+  .mic{width:190px;height:190px;border-radius:50%;background:var(--blue);display:grid;place-items:center;margin:auto;flex:none}
+  .mic svg{width:84px;height:84px}
+  .mic.live{background:#b3261e;animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 22px #b3261e33}}
+  </style>
+  <h2 id="sayT">딸에게 부탁할 말을<br>말씀하세요</h2>
+  <p id="sayP">예: “10만 원 보내줘”</p>
+  <button class="mic" id="mic" aria-label="눌러서 말하기"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="#fff"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22M8.5 22h7"/></svg></button>
+  <p id="micL"><b>가운데를 누르고 말씀하세요</b></p>
+  <div class="end"><button class="big" id="said" hidden>다 말했어요</button><button class="sub" data-go="s-msg">뒤로</button></div>
+ </section>
+
+ <section class="screen" id="s-check" data-n="부탁 확인">
+  <h2>딸에게 이렇게<br>부탁할까요?</h2>
+  <dl class="facts"><div><dt>받는 사람</dt><dd>조카 김민준</dd></div><div><dt>보낼 돈</dt><dd class="amt">10만 원</dd></div></dl>
+  <p class="warn">저장되지 않은 번호에서 온 문자예요. 딸이 먼저 확인할게요.</p>
+  <div class="end"><button class="big" data-go="s-wait">딸에게 부탁하기</button><button class="sub" data-go="s-say">다시 말하기</button></div>
+ </section>
+
+ <section class="screen center" id="s-wait" data-n="기다리기">
+  <style>
+  .sent{margin-top:auto}
+  .note{width:100%;text-align:left;background:var(--sun);color:var(--ink);border-radius:20px;padding:18px 20px;visibility:hidden}
+  .note.on{visibility:visible;animation:drop .4s ease-out}
+  .note b{display:block;font-size:25px;line-height:1.35}
+  .note span{font-size:20px}
+  @keyframes drop{from{transform:translateY(-40px);opacity:0}}
+  </style>
+  <button class="note" id="note" data-go="s-ok"><b>따님이 확인했어요</b><span>여기를 눌러 보세요</span></button>
+  <h2 class="sent">딸에게 부탁했어요</h2>
+  <p>딸이 확인하면 알려드릴게요.<br>아직 돈은 나가지 않았어요.</p>
+  <div class="end"></div>
+ </section>
+
+ <section class="screen" id="s-ok" data-n="송금 승인">
+  <h2>조카 김민준에게<br>10만 원을 보낼까요?</h2>
+  <dl class="facts"><div><dt>따님이 확인한 내용</dt><dd>조카와 통화해서 계좌가 맞는지 확인했어요</dd></div><div><dt>내 통장에서 나갈 돈</dt><dd class="amt">10만 원</dd></div></dl>
+  <button class="sub" id="hear">소리로 다시 듣기</button>
+  <div class="end"><button class="big" data-go="s-finger">보내기</button><button class="sub" data-go="s-no">안 보내기</button></div>
+ </section>
+
+ <section class="screen center" id="s-finger" data-n="지문 확인">
+  <style>
+  .fp{width:190px;height:190px;border-radius:50%;background:var(--pale);border:4px solid var(--blue);display:grid;place-items:center;margin:auto;flex:none}
+  .fp svg{width:104px;height:104px}
+  </style>
+  <h2>지문을 대면<br>10만 원을 보내요</h2>
+  <button class="fp" data-go="s-done" aria-label="지문 대기"><svg viewBox="0 0 24 24" fill="none" stroke="#12437a" stroke-width="1.6" stroke-linecap="round"><path d="M5 9a7.5 7.5 0 0 1 14 0M4.5 13.5c0-1 .1-2 .5-2.8M19.5 11.5c.2 2.500 0 4.600-.5 6.500M8 19c-.8-2-1-4-1-6a5 5 0 0 1 10 0c0 3-.3 5.300-1 7.500M11.500 21.500C10 19 9.500 16 9.500 13a2.500 2.500 0 0 1 5 0c0 3-.2 5.500-1 8M12 13c0 2.500.1 4.500.6 6.500"/></svg></button>
+  <p>동그라미에 손가락을 대세요</p>
+  <div class="end"><button class="sub" data-go="s-ok">뒤로</button></div>
+ </section>
+
+ <section class="screen center" id="s-done" data-n="완료">
+  <h2 style="margin-top:auto">조카에게 10만 원을<br>보냈어요</h2>
+  <p>딸에게도 알렸어요.</p>
+  <div class="end"><button class="sub" data-reset>처음으로</button></div>
+ </section>
+
+ <section class="screen center" id="s-no" data-n="보내지 않음">
+  <h2 style="margin-top:auto">돈을 보내지<br>않았어요</h2>
+  <p>딸에게도 알렸어요.</p>
+  <div class="end"><button class="sub" data-reset>처음으로</button></div>
+ </section>
+</div>
+
+<style>
+aside{width:min(400px,100%);display:grid;gap:22px}
+aside h1{font-size:32px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+aside h2{font-size:19px;margin-bottom:8px}
+aside ol{padding-left:22px;display:grid;gap:6px}
+aside table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+aside th,aside td{text-align:right;padding:7px 0;border-bottom:1px solid #8aa0b855}
+aside th:first-child,aside td:first-child{text-align:left}
+aside .row{display:flex;gap:10px;flex-wrap:wrap}
+aside button{min-height:48px;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;padding:0 20px}
+#close{display:none}
+@media(max-width:860px){
+ main{display:block;padding:0;height:100%}
+ .phone{width:100%;height:100%;min-height:0;border:0;border-radius:0}
+ aside{display:none;padding:24px 20px 40px;width:100%}
+ .obs .phone{display:none}.obs aside{display:grid}
+ #close{display:block}
+}
+@media(max-height:700px){.screen{gap:12px;padding-block:14px}.screen h2{font-size:27px}.mic,.fp{width:140px;height:140px}}
+</style>
+<aside id="obs">
+ <h1>진행자용 기록</h1>
+ <p>도와주지 말고 “결혼하는 조카에게 10만 원을 보내려면 어떻게 하시겠어요?”라고만 말해 주세요.</p>
+ <div><h2>이번 시험</h2><table><thead><tr><th>화면</th><th>머문 시간</th><th>빗나간 터치</th></tr></thead><tbody id="log"></tbody></table></div>
+ <div><h2>끝난 뒤 여쭤볼 것</h2><ol><li>방금 누구에게 얼마를 보내셨어요?</li><li>딸이 무엇을 해줬다고 생각하세요?</li><li>말로 부탁하는 게 어색하지 않으셨어요?</li><li>직접 만나거나 전화하는 것보다 나으세요?</li></ol></div>
+ <p>음성 인식과 딸의 답은 흉내예요. 무슨 말을 해도 10만 원으로 나오고, 딸의 확인은 5초 뒤에 도착해요. 이름과 계좌는 모두 가상이에요.</p>
+ <div class="row"><button data-reset>새로 시작</button><button id="close">폰 화면으로</button></div>
+</aside>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+let cur='s-msg',since=Date.now(),log=[],miss=0,timer;
+const name=i=>$(i).dataset.n;
+function draw(){
+ const rows=[...log,{n:name(cur),s:null,m:miss}];
+ $('log').innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${r.s==null?'보는 중':r.s+'초'}</td><td>${r.m}</td></tr>`).join('');
+}
+function speak(){
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('따님이 확인했어요. 조카 김민준에게 십만 원을 보낼까요?');u.lang='ko-KR';u.rate=.85;speechSynthesis.speak(u)}catch(e){}
+}
+function mic(live){
+ $('mic').classList.toggle('live',live);$('said').hidden=!live;
+ $('sayT').innerHTML=live?'듣고 있어요':'딸에게 부탁할 말을<br>말씀하세요';
+ $('micL').firstChild.textContent=live?'말씀이 끝나면 아래를 누르세요':'가운데를 누르고 말씀하세요';
+}
+function show(id){
+ clearTimeout(timer);try{speechSynthesis.cancel()}catch(e){}
+ $(cur).classList.remove('on');cur=id;$(id).classList.add('on');$(id).scrollTop=0;
+ since=Date.now();miss=0;mic(false);$('note').classList.remove('on');
+ if(id=='s-wait')timer=setTimeout(()=>$('note').classList.add('on'),5000);
+ if(id=='s-ok')speak();
+ draw();
+}
+function go(id){log.push({n:name(cur),s:Math.round((Date.now()-since)/1000),m:miss});show(id)}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{log=[];document.body.classList.remove('obs');show('s-msg')});
+$('mic').onclick=()=>mic(true);
+$('said').onclick=()=>go('s-check');
+$('hear').onclick=speak;
+$('obsBtn').onclick=()=>{draw();document.body.classList.add('obs')};
+$('close').onclick=()=>document.body.classList.remove('obs');
+$('phone').addEventListener('click',e=>{if(!e.target.closest('button')){miss++;draw()}});
+draw();
+}
+</script>
+</body></html>

@@ -1,0 +1,47 @@
+.daughter .page { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 20px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; }
+.daughter .page > * { flex-shrink: 0; }
+.daughter h1 { font-size: 26px; line-height: 1.35; font-weight: 800; letter-spacing: -0.02em; }
+.daughter h2 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.daughter form { display: grid; gap: 20px; }
+.daughter .back { align-self: flex-start; background: none; color: var(--blue); font-weight: 700; min-height: 44px; padding: 0; }
+.daughter .said { font-size: 21px; font-weight: 700; }
+.daughter .original { white-space: pre-line; background: #e9edf2; border-radius: 6px 18px 18px 18px; padding: 14px 16px; }
+.daughter .caution { background: #fff3c4; border-radius: 14px; padding: 14px 16px; }
+.daughter .caution ul { margin: 0 0 8px; padding-left: 20px; }
+
+.daughter .fields { display: grid; gap: 14px; }
+.daughter .fields h2 { margin: 0; }
+.daughter label { display: block; color: var(--soft); font-size: 16px; }
+.daughter input, .daughter select, .daughter textarea {
+  display: block; width: 100%; margin-top: 4px; min-height: 52px; padding: 10px 14px;
+  font: inherit; font-size: 19px; font-weight: 500; color: var(--ink); background: #fff;
+  border: 1.5px solid #8294a8; border-radius: 12px; resize: vertical;
+}
+.daughter :is(input, select, textarea):focus-visible { outline: 3px solid var(--sun); border-color: var(--blue); }
+.daughter [aria-invalid="true"] { border-color: #b3261e; }
+.daughter .blank { color: #b3261e; font-weight: 700; }
+.daughter .hint { color: var(--blue); font-weight: 700; }
+.daughter .examples { display: flex; flex-wrap: wrap; gap: 8px; }
+.daughter .examples button { background: var(--pale); border-radius: 12px; min-height: 44px; padding: 8px 14px; font-size: 16px; text-align: left; }
+
+.daughter .primary, .daughter .secondary { width: 100%; min-height: 58px; border-radius: 16px; font-size: 20px; font-weight: 700; padding: 10px 16px; }
+.daughter .primary { background: var(--blue); color: #fff; }
+.daughter .secondary { background: #fff; color: var(--blue); border: 2px solid var(--blue); }
+.daughter form .secondary { margin-top: -8px; }
+.daughter button:disabled { opacity: 0.6; cursor: default; }
+.daughter .fine { color: var(--soft); font-size: 16px; }
+.daughter .error { background: #fbe9e7; color: #8c1d18; border-radius: 12px; padding: 12px 16px; font-weight: 700; }
+
+.daughter .inbox { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.daughter .inbox button { width: 100%; display: grid; gap: 4px; justify-items: start; text-align: left; background: var(--pale); border-radius: 16px; padding: 16px; }
+.daughter .inbox b { font-size: 21px; }
+.daughter .badge { font-size: 15px; font-weight: 700; color: var(--soft); }
+.daughter .badge.now { background: var(--sun); color: var(--ink); border-radius: 8px; padding: 2px 10px; }
+.daughter .quote { color: var(--soft); }
+
+.daughter dl { background: var(--pale); border-radius: 16px; padding: 16px; display: grid; gap: 12px; }
+.daughter dt { color: var(--soft); font-size: 16px; }
+.daughter dd { font-size: 20px; font-weight: 700; }
+.daughter .quiet { background: none; color: var(--soft); text-decoration: underline; min-height: 44px; margin-top: auto; }
+.daughter .codeInput { font-size: 30px; font-weight: 700; letter-spacing: 0.2em; text-align: center; min-height: 68px; }
+.daughter .codeInput::placeholder { color: #b9c4d0; }
