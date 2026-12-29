@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import ChangeList from "@/components/ChangeList";
 import { approvalSpeech, type MotherView } from "@/lib/motherView";
 import { formatWon } from "@/lib/money";
-import { message, sampleSpoken, sampleText } from "@/lib/sample";
-import { speak } from "@/lib/speech";
+import { message, sampleText } from "@/lib/sample";
+import { canListen, listen, type Heard, type Listening } from "@/lib/listen";
+import { speak, stopSpeaking } from "@/lib/speech";
 import type { Helper } from "./helper";
 
 export const screenNames = {
@@ -33,6 +34,8 @@ type ScreenProps = {
   /** 부탁할 문자 */
   text: string;
   setText: (text: string) => void;
+  /** 화면이 저절로 바뀔 때, 앞 버튼을 누르려던 터치를 잠깐 무시한다. */
+  ignoreTaps: () => void;
 };
 
 export function Screen({
@@ -130,30 +133,81 @@ function PasteScreen({ go, text, setText }: ScreenProps) {
   );
 }
 
-function SayScreen({ go, act, helper, text }: ScreenProps) {
-  // 음성 인식은 아직 흉내라서, 말하기를 누르면 언제나 같은 말로 처리한다.
-  const [way, setWay] = useState<"ready" | "listening" | "typing">("ready");
-  const [typed, setTyped] = useState("");
-  const back = text === sampleText ? "message" : "paste";
+const sayTitles = {
+  ready: "딸에게 부탁할 말을\n말씀하세요",
+  starting: "마이크를 켜고 있어요",
+  listening: "듣고 있어요",
+};
+const sayHints = {
+  ready: "가운데를 누르고 말씀하세요",
+  starting: "마이크를 써도 되냐고 물으면 “허용”을 누르세요",
+  listening: "말씀이 끝나면 아래를 누르세요",
+};
+
+function SayScreen({ go, act, helper, text, ignoreTaps }: ScreenProps) {
+  const [supported] = useState(canListen);
+  const [way, setWay] = useState<keyof typeof sayTitles | "heard" | "typing">(
+    supported ? "ready" : "typing",
+  );
+  const [said, setSaid] = useState("");
+  const [notice, setNotice] = useState(supported ? "" : "이 폰에서는 말로 할 수 없어요.");
+  const listening = useRef<Listening>(undefined);
+  const silences = useRef(0);
+  useEffect(() => () => listening.current?.cancel(), []);
+
+  const back = () => go(text === sampleText ? "message" : "paste");
+  const ask = () => act(() => helper.create(text, said.trim().slice(0, 500)), "check");
+
+  function change(next: typeof way, message = "") {
+    listening.current?.cancel();
+    setNotice(message);
+    setWay(next);
+    ignoreTaps();
+  }
+
+  function startListening() {
+    stopSpeaking(); // 안내 소리가 마이크로 들어가지 않게 한다.
+    change("starting");
+    setSaid("");
+    listening.current = listen({
+      onStart: () => setWay("listening"),
+      onHeard: setSaid,
+      onEnd: finishListening,
+    });
+  }
+
+  function finishListening(heard: Heard) {
+    if ("text" in heard) {
+      silences.current = 0;
+      setSaid(heard.text);
+      return change("heard");
+    }
+    if (heard.problem === "blocked") return change("typing", "마이크를 쓸 수 없어요.");
+    if (heard.problem === "broken") return change("typing", "지금은 말로 할 수 없어요.");
+    silences.current += 1;
+    if (silences.current >= 2) return change("typing", "말씀이 잘 안 들려요.");
+    change("ready", "잘 못 들었어요. 다시 말씀해 주세요.");
+  }
 
   if (way === "typing")
     return (
       <Screen
         actions={
           <>
-            <button
-              className="big"
-              disabled={!typed.trim()}
-              onClick={() => act(() => helper.create(text, typed.trim()), "check")}
-            >
+            <button className="big" disabled={!said.trim()} onClick={ask}>
               다 적었어요
             </button>
-            <button className="sub" onClick={() => setWay("ready")}>
-              말로 하기
+            <button className="sub" onClick={supported ? () => change("ready") : back}>
+              {supported ? "말로 하기" : "뒤로"}
             </button>
           </>
         }
       >
+        {notice && (
+          <p className="warn" role="status">
+            {notice}
+          </p>
+        )}
         <h2>
           딸에게 부탁할 말을
           <br />
@@ -163,53 +217,79 @@ function SayScreen({ go, act, helper, text }: ScreenProps) {
           aria-label="부탁할 말"
           rows={3}
           maxLength={500}
-          value={typed}
+          value={said}
           placeholder="예: 10만 원 보내줘"
-          onChange={(e) => setTyped(e.target.value)}
+          onChange={(e) => setSaid(e.target.value)}
         />
       </Screen>
     );
 
-  const listening = way === "listening";
+  if (way === "heard")
+    return (
+      <Screen
+        actions={
+          <>
+            <button className="big" onClick={ask}>
+              맞아요
+            </button>
+            <button className="sub" onClick={startListening}>
+              다시 말하기
+            </button>
+            <button className="sub" onClick={() => change("typing")}>
+              글자로 고치기
+            </button>
+          </>
+        }
+      >
+        <h2>이렇게 들었어요</h2>
+        <p className="said" role="status">
+          “{said}”
+        </p>
+        <p>맞는지 봐 주세요.</p>
+      </Screen>
+    );
+
   return (
     <Screen
       center
       actions={
         <>
-          {listening ? (
-            <button
-              className="big"
-              onClick={() => act(() => helper.create(text, sampleSpoken), "check")}
-            >
+          {way === "listening" ? (
+            <button className="big" onClick={() => listening.current?.finish()}>
               다 말했어요
             </button>
           ) : (
-            <button className="sub" onClick={() => setWay("typing")}>
+            <button
+              className="sub"
+              onClick={() => {
+                setSaid("");
+                change("typing");
+              }}
+            >
               글자로 적기
             </button>
           )}
-          <button className="sub" onClick={() => go(back)}>
-            뒤로
+          <button className="sub" onClick={way === "ready" ? back : () => change("ready")}>
+            {way === "ready" ? "뒤로" : "그만두기"}
           </button>
         </>
       }
     >
-      <h2 aria-live="polite">
-        {listening ? (
-          "듣고 있어요"
-        ) : (
-          <>
-            딸에게 부탁할 말을
-            <br />
-            말씀하세요
-          </>
-        )}
+      <h2 className="lines" aria-live="polite">
+        {sayTitles[way]}
       </h2>
-      <p>예: “10만 원 보내줘”</p>
+      {notice ? (
+        <p className="warn" role="status">
+          {notice}
+        </p>
+      ) : (
+        <p>{way === "listening" && said ? `“${said}”` : "예: “10만 원 보내줘”"}</p>
+      )}
       <button
-        className={listening ? "round mic live" : "round mic"}
+        className={way === "listening" ? "round mic live" : "round mic"}
         aria-label="눌러서 말하기"
-        onClick={() => setWay("listening")}
+        disabled={way !== "ready"}
+        onClick={startListening}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" aria-hidden>
           <rect x="9" y="2.5" width="6" height="12" rx="3" fill="#fff" />
@@ -217,11 +297,7 @@ function SayScreen({ go, act, helper, text }: ScreenProps) {
         </svg>
       </button>
       <p>
-        <b>
-          {listening
-            ? "말씀이 끝나면 아래를 누르세요"
-            : "가운데를 누르고 말씀하세요"}
-        </b>
+        <b>{sayHints[way]}</b>
       </p>
     </Screen>
   );

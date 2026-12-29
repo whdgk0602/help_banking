@@ -143,3 +143,7 @@ aside input { width: 20px; height: 20px; accent-color: var(--blue); }
 .screen button:disabled { opacity: 0.45; cursor: default; }
 .working { flex: none; margin: 0; padding: 12px 20px; background: var(--pale); color: var(--blue); font-size: 20px; font-weight: 700; }
 .warn ul { margin: 0 0 8px; padding-left: 22px; display: grid; gap: 6px; font-size: 21px; line-height: 1.4; }
+
+/* 말하기 */
+.screen .mic.live:disabled { opacity: 1; }
+.screen p.said { font-size: 32px; font-weight: 700; line-height: 1.35; color: var(--blue); overflow-wrap: anywhere; }

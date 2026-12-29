@@ -30,6 +30,7 @@ export default function MotherPhone({
   const [text, setText] = useState(sampleText);
   const [working, setWorking] = useState(false);
   const shownAt = useRef(0);
+  const changedAt = useRef(0);
   const busy = useRef(false);
 
   useEffect(() => {
@@ -40,6 +41,7 @@ export default function MotherPhone({
   function show(id: ScreenId) {
     stopSpeaking();
     shownAt.current = Date.now();
+    ignoreTaps();
     setMisses(0);
     setProblem("");
     setCurrent(id);
@@ -92,8 +94,13 @@ export default function MotherPhone({
     show("message");
   }
 
+  /** 버튼이 바뀐 직후의 터치는 앞 화면을 보고 누른 것일 수 있다. */
+  function ignoreTaps() {
+    changedAt.current = Date.now();
+  }
+
   function guardDoubleTap(e: MouseEvent) {
-    if (Date.now() - shownAt.current < TAP_GUARD_MS) e.stopPropagation();
+    if (Date.now() - changedAt.current < TAP_GUARD_MS) e.stopPropagation();
   }
 
   function countMiss(e: MouseEvent) {
@@ -128,6 +135,7 @@ export default function MotherPhone({
           go={go}
           act={act}
           reset={reset}
+          ignoreTaps={ignoreTaps}
         />
       </div>
       <ObserverPanel
